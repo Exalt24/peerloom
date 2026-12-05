@@ -7,6 +7,7 @@
 //! * `bitfield` piece bitmaps in wire order
 //! * `picker`   rarest-first selection with endgame
 //! * `sign`     Ed25519 signed manifests with replay protection
+//! * `polycentric` a signed Polycentric v2 feed post that carries a magnet link
 #![forbid(unsafe_code)]
 
 pub mod bencode;
@@ -15,4 +16,5 @@ pub mod hex;
 pub mod magnet;
 pub mod metainfo;
 pub mod picker;
+pub mod polycentric;
 pub mod sign;
