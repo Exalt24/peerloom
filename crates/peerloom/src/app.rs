@@ -8,9 +8,11 @@ use crate::metadata::fetch_metadata;
 use crate::seeder::{Fault, Seeder, SeederConfig};
 use crate::storage::Storage;
 use crate::swarm::{self, peer_id_for, LeechConfig, LeechReport};
+use crate::tracker::{Announcer, Tracker, TrackerFault};
 use peerloom_core::hex;
 use peerloom_core::magnet::Magnet;
 use peerloom_core::metainfo::{HashAlg, Info, Metainfo};
+use peerloom_core::polycentric::{self, PostPolicy, PostSpec};
 use peerloom_core::sign::{self, Manifest, TrustPolicy};
 use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha8Rng;
@@ -307,6 +309,10 @@ fn check_manifest(a: &Args, info_hash: &[u8; 20]) -> Result<(), String> {
     if trusted.is_empty() && sig.is_none() {
         return Ok(());
     }
+    // `--trust` may be there for a Polycentric `--post` and not for a manifest.
+    if sig.is_none() && a.one("post").is_some() {
+        return Ok(());
+    }
     if trusted.is_empty() {
         return Err("--sig needs at least one --trust key".into());
     }
@@ -334,6 +340,170 @@ fn check_manifest(a: &Args, info_hash: &[u8; 20]) -> Result<(), String> {
 pub fn verify_sig(a: &Args) -> Result<(), String> {
     let meta = load_torrent(a.need("torrent")?)?;
     check_manifest(a, &meta.info_hash)
+}
+
+fn load_seen_posts(path: &str, policy: &mut PostPolicy) {
+    if let Ok(text) = fs::read_to_string(path) {
+        for line in text.lines() {
+            if let Some((k, s)) = line.split_once(' ') {
+                if let (Some(k), Ok(s)) =
+                    (hex::decode(k).and_then(|b| b.try_into().ok()), s.parse())
+                {
+                    policy.remember(k, s);
+                }
+            }
+        }
+    }
+}
+
+fn save_seen_posts(path: &str, policy: &PostPolicy) {
+    let text: String = policy
+        .seen()
+        .iter()
+        .map(|(k, s)| format!("{} {s}\n", hex::encode(k)))
+        .collect();
+    let _ = fs::write(path, text);
+}
+
+/// Apply the Polycentric post gate. `Ok(None)` when no `--post` was given.
+fn post_gate(
+    a: &Args,
+    expected: Option<&[u8; 20]>,
+) -> Result<Option<polycentric::VerifiedPost>, String> {
+    let Some(event) = a.one("post") else {
+        return Ok(None);
+    };
+    let trusted = parse_trust(a)?;
+    if trusted.is_empty() {
+        return Err("--post needs at least one --trust key".into());
+    }
+    let content = a.one("post-content").ok_or("--post needs --post-content")?;
+    let post = polycentric::verify_media_post(
+        &fs::read(event).map_err(io_err)?,
+        &fs::read(content).map_err(io_err)?,
+    )
+    .map_err(|e| e.to_string())?;
+    let mut policy = PostPolicy::new(trusted);
+    let seen_path = a.one("post-seen-file");
+    if let Some(p) = seen_path {
+        load_seen_posts(p, &mut policy);
+    }
+    policy.accept(&post, expected).map_err(|e| e.to_string())?;
+    if let Some(p) = seen_path {
+        save_seen_posts(p, &policy);
+    }
+    Ok(Some(post))
+}
+
+/// Write a signed Polycentric feed post that carries the torrent's magnet link.
+pub fn polycentric_post(a: &Args) -> Result<(), String> {
+    let meta = load_torrent(a.need("torrent")?)?;
+    let key = load_key(a.need("key")?)?;
+    let magnet = Magnet {
+        info_hash: meta.info_hash,
+        display_name: Some(meta.info.name.clone()),
+        trackers: a.all("tracker").into_iter().map(str::to_string).collect(),
+        peers: a.all("peer").into_iter().map(str::to_string).collect(),
+    };
+    let app = polycentric::Application {
+        name: "peerloom".into(),
+        id: "dev.peerloom".into(),
+        version: env!("CARGO_PKG_VERSION").into(),
+        url: "https://github.com/Exalt24/peerloom".into(),
+    };
+    let created_at_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(io_err)?
+        .as_millis() as u64;
+    let prev = a
+        .one("prev-signature")
+        .map(|h| hex::decode(h).ok_or("--prev-signature is not hex"))
+        .transpose()?
+        .unwrap_or_default();
+    let post = polycentric::sign_media_post(
+        &key,
+        &PostSpec {
+            identity: a.one("identity").unwrap_or("peerloom"),
+            sequence: a.num("seq", 1)?,
+            identity_sequence: 1,
+            created_at_ms,
+            previous_signature: &prev,
+            text: a.one("text").unwrap_or("new upload"),
+            link_title: &meta.info.name,
+            magnet: &magnet,
+            application: Some(&app),
+        },
+    );
+    fs::write(a.need("out-event")?, &post.signed_event).map_err(io_err)?;
+    fs::write(a.need("out-content")?, &post.content).map_err(io_err)?;
+    println!(
+        "signed post: signer {} sequence {} ({} byte event, {} byte content) magnet {}",
+        hex::encode(&key.verifying_key().to_bytes()),
+        a.num("seq", 1u64)?,
+        post.signed_event.len(),
+        post.content.len(),
+        magnet.to_link()
+    );
+    Ok(())
+}
+
+/// Check a Polycentric post against its content, the trusted signers and the sequence seen so far.
+pub fn polycentric_verify(a: &Args) -> Result<(), String> {
+    let torrent = a.one("torrent").map(load_torrent).transpose()?;
+    let p = post_gate(a, torrent.as_ref().map(|m| &m.info_hash))?.ok_or("--post is required")?;
+    println!(
+        "post accepted: signer {} identity {} sequence {} text {:?} magnet {}",
+        hex::encode(&p.signer),
+        p.identity,
+        p.sequence,
+        p.text,
+        p.magnet.to_link()
+    );
+    Ok(())
+}
+
+fn parse_tracker_fault(spec: &str) -> Result<TrackerFault, String> {
+    let (name, arg) = spec.split_once(':').unwrap_or((spec, ""));
+    Ok(match name {
+        "none" => TrackerFault::None,
+        "failure" => TrackerFault::Failure(if arg.is_empty() {
+            "refused".into()
+        } else {
+            arg.into()
+        }),
+        "garbage" => TrackerFault::Garbage,
+        "uneven" => TrackerFault::CompactNotSix,
+        "http500" => TrackerFault::ServerError,
+        "oversize" => TrackerFault::Oversize,
+        "silent" => TrackerFault::Silent,
+        "wrong-txid" => TrackerFault::WrongTransaction,
+        "drop" => TrackerFault::DropFirst(arg.parse().map_err(|_| "drop:N takes a number")?),
+        _ => return Err(format!("unknown tracker fault {spec}")),
+    })
+}
+
+/// Run a stand-in tracker (HTTP and UDP announce) until stdin closes. Prints `READY <http url> <udp url>`.
+pub fn tracker_cmd(a: &Args) -> Result<(), String> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let port: u16 = a.num("port", 0)?;
+    let fault = parse_tracker_fault(a.one("fault").unwrap_or("none"))?;
+    let bind = SocketAddr::from(([127, 0, 0, 1], port));
+    let t = Tracker::start(bind, bind, fault).map_err(io_err)?;
+    println!("READY {} {}", t.announce_url(), t.udp_url());
+    io::stdout().flush().ok();
+    let mut line = String::new();
+    while io::stdin().lock().read_line(&mut line).map_err(io_err)? > 0 {
+        line.clear();
+    }
+    let s = &t.stats;
+    println!(
+        "STATS http_announces={} udp_connects={} udp_announces={} refused={}",
+        s.http_announces.load(Relaxed),
+        s.udp_connects.load(Relaxed),
+        s.udp_announces.load(Relaxed),
+        s.refused.load(Relaxed)
+    );
+    Ok(())
 }
 
 pub fn verify_piece(a: &Args) -> Result<(), String> {
@@ -389,11 +559,33 @@ pub fn seed(a: &Args) -> Result<(), String> {
         println!("announced to {accepted} DHT nodes");
         _dht_node = Some(node);
     }
+    let tracker_urls: Vec<String> = a.all("tracker").into_iter().map(str::to_string).collect();
+    let mut announcer = None;
+    if !tracker_urls.is_empty() {
+        let (an, found) = Announcer::start(
+            tracker_urls,
+            meta.info_hash,
+            peer_id_for(label),
+            seeder.addr.port(),
+            0,
+            Duration::from_secs(5),
+        );
+        for (url, r) in &found.answered {
+            match r {
+                Ok(_) => println!("announced to tracker {url}"),
+                Err(e) => println!("tracker {url}: {e}"),
+            }
+        }
+        announcer = Some(an);
+    }
     println!("READY {}", seeder.addr.port());
     io::stdout().flush().ok();
     let mut line = String::new();
     while io::stdin().lock().read_line(&mut line).map_err(io_err)? > 0 {
         line.clear();
+    }
+    if let Some(mut an) = announcer {
+        an.stop();
     }
     let s = &seeder.stats;
     use std::sync::atomic::Ordering::Relaxed;
@@ -487,25 +679,82 @@ pub fn leech(a: &Args) -> Result<i32, String> {
         .into_iter()
         .map(|p| resolve_v4(p).map(SocketAddr::V4))
         .collect::<Result<_, _>>()?;
-    let meta_and_hash: (Option<Metainfo>, [u8; 20]) = match (a.one("torrent"), a.one("magnet")) {
-        (Some(t), None) => {
-            let m = load_torrent(t)?;
+    let torrent = a.one("torrent").map(load_torrent).transpose()?;
+    let mut magnet = a
+        .one("magnet")
+        .map(|l| Magnet::parse(l).map_err(|e| e.to_string()))
+        .transpose()?;
+    if torrent.is_some() && magnet.is_some() {
+        return Err("give --torrent or --magnet, not both".into());
+    }
+    // A Polycentric post that passes its checks supplies the magnet link, or must agree with the torrent.
+    match post_gate(a, torrent.as_ref().map(|m| &m.info_hash)) {
+        Ok(None) => {}
+        Ok(Some(p)) => {
+            println!(
+                "post accepted: signer {} sequence {} names {}",
+                hex::encode(&p.signer),
+                p.sequence,
+                hex::encode(&p.magnet.info_hash)
+            );
+            if magnet.is_some() {
+                return Err("give --post or --magnet, not both".into());
+            }
+            if torrent.is_none() {
+                magnet = Some(p.magnet);
+            }
+        }
+        Err(e) => {
+            println!("post rejected: {e}");
+            return Ok(EXIT_MANIFEST);
+        }
+    }
+    let meta_and_hash: (Option<Metainfo>, [u8; 20]) = match (torrent, &magnet) {
+        (Some(m), None) => {
             let h = m.info_hash;
             (Some(m), h)
         }
-        (None, Some(link)) => {
-            let m = Magnet::parse(link).map_err(|e| e.to_string())?;
+        (None, Some(m)) => {
             for p in &m.peers {
                 peers.push(SocketAddr::V4(resolve_v4(p)?));
             }
             (None, m.info_hash)
         }
-        _ => return Err("give exactly one of --torrent and --magnet".into()),
+        _ => return Err("give exactly one of --torrent, --magnet and --post".into()),
     };
     let info_hash = meta_and_hash.1;
     if let Err(e) = check_manifest(a, &info_hash) {
         println!("manifest rejected: {e}");
         return Ok(EXIT_MANIFEST);
+    }
+
+    let mut tracker_urls: Vec<String> = a.all("tracker").into_iter().map(str::to_string).collect();
+    if let Some(m) = &magnet {
+        tracker_urls.extend(m.trackers.iter().cloned());
+    }
+    tracker_urls.sort();
+    tracker_urls.dedup();
+    let mut announcer = None;
+    if !tracker_urls.is_empty() {
+        // The leecher accepts no inbound connections, so the port is only a label for the tracker.
+        // `left` is not known before the metadata arrives; a nonzero stand-in marks us a leecher.
+        let left = meta_and_hash.0.as_ref().map_or(1, |m| m.info.total_length);
+        let (an, found) = Announcer::start(
+            tracker_urls,
+            info_hash,
+            peer_id_for(label),
+            a.num("announce-port", 6881)?,
+            left,
+            Duration::from_secs(5),
+        );
+        for (url, r) in &found.answered {
+            match r {
+                Ok(n) => println!("tracker      {url} gave {n} peers"),
+                Err(e) => println!("tracker      {url}: {e}"),
+            }
+        }
+        peers.extend(found.peers.into_iter().map(SocketAddr::V4));
+        announcer = Some(an);
     }
 
     if let Some(boot) = a.one("dht-bootstrap") {
@@ -548,7 +797,9 @@ pub fn leech(a: &Args) -> Result<i32, String> {
     peers.sort();
     peers.dedup();
     if peers.is_empty() {
-        return Err("no peers: give --peer, a magnet with x.pe, or --dht-bootstrap".into());
+        return Err(
+            "no peers: give --peer, a magnet with x.pe or tr, --tracker, or --dht-bootstrap".into(),
+        );
     }
 
     let meta_info: Info = match meta_and_hash.0 {
@@ -586,6 +837,12 @@ pub fn leech(a: &Args) -> Result<i32, String> {
         .transpose()?;
     cfg.deadline = Duration::from_secs(a.num("deadline", 120)?);
     let report = swarm::download(cfg, peers).map_err(io_err)?;
+    if let Some(mut an) = announcer {
+        if report.complete {
+            an.complete();
+        }
+        an.stop();
+    }
     print_report(&report);
     if let Some(j) = a.one("json") {
         fs::write(j, json_report(&report)).map_err(io_err)?;
@@ -613,6 +870,24 @@ fn spawn_seed(
     fault: &str,
     boot: SocketAddrV4,
 ) -> Result<(Child1, u16), String> {
+    spawn_seed_args(
+        exe,
+        torrent,
+        root,
+        label,
+        fault,
+        &["--dht-bootstrap", &boot.to_string()],
+    )
+}
+
+fn spawn_seed_args(
+    exe: &Path,
+    torrent: &Path,
+    root: &Path,
+    label: &str,
+    fault: &str,
+    extra: &[&str],
+) -> Result<(Child1, u16), String> {
     let mut child = Command::new(exe)
         .args([
             "seed",
@@ -625,7 +900,7 @@ fn spawn_seed(
             "--fault",
             fault,
         ])
-        .args(["--dht-bootstrap", &boot.to_string()])
+        .args(extra)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -883,5 +1158,204 @@ fn swarm_demo_in(exe: &Path, work: &Path, size_mb: u64, seed: u64) -> Result<(),
     for n in background {
         n.stop();
     }
+    Ok(())
+}
+
+// ---- the tracker and Polycentric demo -----------------------------------------------------------
+
+fn spawn_tracker(exe: &Path) -> Result<(Child1, String, String), String> {
+    let mut child = Command::new(exe)
+        .arg("tracker")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .map_err(io_err)?;
+    let mut reader = BufReader::new(child.stdout.take().unwrap());
+    let mut line = String::new();
+    loop {
+        line.clear();
+        if reader.read_line(&mut line).map_err(io_err)? == 0 {
+            return Err("tracker exited before it was ready".into());
+        }
+        if let Some(rest) = line.trim().strip_prefix("READY ") {
+            let mut it = rest.split(' ');
+            let (http, udp) = (it.next().unwrap_or(""), it.next().unwrap_or(""));
+            return Ok((Child1 { child, reader }, http.to_string(), udp.to_string()));
+        }
+    }
+}
+
+/// A tracker, four seeds and a leecher that knows nothing but a signed Polycentric post.
+pub fn tracker_demo(a: &Args) -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(io_err)?;
+    let size_mb: u64 = a.num("size-mb", 24)?;
+    let seed: u64 = a.num("seed", 42)?;
+    let work = std::env::temp_dir().join(format!("peerloom-tdemo-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).map_err(io_err)?;
+    let result = tracker_demo_in(&exe, &work, size_mb, seed);
+    let _ = fs::remove_dir_all(&work);
+    result
+}
+
+fn tracker_demo_in(exe: &Path, work: &Path, size_mb: u64, seed: u64) -> Result<(), String> {
+    println!(
+        "== peerloom tracker demo: {size_mb} MiB generated with seed {seed}, a tracker and four seeds as separate processes =="
+    );
+    let layout = demo_layout(size_mb * 1024 * 1024, 8);
+    generate_payload(&work.join("src"), "media", seed, &layout).map_err(io_err)?;
+    let meta = build_torrent(
+        &work.join("src"),
+        "media",
+        &layout,
+        256 * 1024,
+        HashAlg::Sha1,
+        None,
+    )
+    .map_err(io_err)?;
+    let torrent = work.join("media.torrent");
+    fs::write(&torrent, meta.encode()).map_err(io_err)?;
+    print_info(&meta);
+
+    let (good, bad) = (
+        sign::signing_key_from_seed([1; 32]),
+        sign::signing_key_from_seed([2; 32]),
+    );
+    let pk = hex::encode(&good.verifying_key().to_bytes());
+    println!("publisher    {pk}");
+
+    let (tracker_proc, http_url, udp_url) = spawn_tracker(exe)?;
+    println!("tracker      {http_url} and {udp_url}");
+    let plan: [(&str, &str); 4] = [
+        ("seedA", "none"),
+        ("seedB", "none"),
+        ("seedC", "none"),
+        ("seedBad", "corrupt:30:5"),
+    ];
+    let mut seeds = Vec::new();
+    for (label, fault) in plan {
+        let (s, port) = spawn_seed_args(
+            exe,
+            &torrent,
+            &work.join("src"),
+            label,
+            fault,
+            &["--tracker", &http_url, "--tracker", &udp_url],
+        )?;
+        println!(
+            "seed         {label:<9} 127.0.0.1:{port}  fault {fault}, announced to both trackers"
+        );
+        seeds.push((label, s));
+    }
+
+    // Each post carries only a magnet link with one tracker in it; the leecher is given nothing else.
+    let post =
+        |name: &str, key: &sign::SigningKey, seq: u64, tracker_url: &str| -> Result<(), String> {
+            let magnet = Magnet {
+                info_hash: meta.info_hash,
+                display_name: Some("media".into()),
+                trackers: vec![tracker_url.to_string()],
+                peers: Vec::new(),
+            };
+            let p = polycentric::sign_media_post(
+                key,
+                &PostSpec {
+                    identity: "peerloom-demo",
+                    sequence: seq,
+                    identity_sequence: 1,
+                    created_at_ms: 1_700_000_000_000 + seq,
+                    previous_signature: &[],
+                    text: "new upload",
+                    link_title: "media",
+                    magnet: &magnet,
+                    application: None,
+                },
+            );
+            fs::write(work.join(format!("{name}.event")), &p.signed_event).map_err(io_err)?;
+            fs::write(work.join(format!("{name}.content")), &p.content).map_err(io_err)
+        };
+    post("post1", &good, 1, &http_url)?;
+    post("post2", &good, 2, &udp_url)?;
+    post("forged", &bad, 3, &http_url)?;
+    post("tampered", &good, 3, &http_url)?;
+    let mut flipped = fs::read(work.join("tampered.content")).map_err(io_err)?;
+    let last = flipped.len() - 1;
+    flipped[last] ^= 1;
+    fs::write(work.join("tampered.content"), flipped).map_err(io_err)?;
+
+    let seen = work.join("post-seen.txt");
+    let leech_post = |name: &str, out: &str| -> Result<(i32, String), String> {
+        let args = [
+            "--post".to_string(),
+            work.join(format!("{name}.event")).to_string_lossy().into(),
+            "--post-content".into(),
+            work.join(format!("{name}.content"))
+                .to_string_lossy()
+                .into(),
+            "--trust".into(),
+            pk.clone(),
+            "--post-seen-file".into(),
+            seen.to_string_lossy().into(),
+            "--out".into(),
+            work.join(out).to_string_lossy().into(),
+        ];
+        let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+        run_leech(exe, &refs)
+    };
+
+    for (n, (name, out, via)) in [("post1", "out1", "HTTP"), ("post2", "out2", "UDP")]
+        .into_iter()
+        .enumerate()
+    {
+        println!(
+            "\n== run {}: a signed post is the only input; the tracker is reached over {via} ==",
+            n + 1
+        );
+        let (code, text) = leech_post(name, out)?;
+        print!("{}", indent(&text));
+        println!("  exit code {code}");
+        let check = Storage::open_existing(&work.join(out), &meta.info)
+            .and_then(|s| s.scan_all())
+            .map_err(io_err)?;
+        println!(
+            "  independent check of the downloaded files against the torrent: {} of {} pieces verify",
+            check.count(),
+            check.len()
+        );
+        if code != 0 || !check.is_complete() {
+            return Err(format!(
+                "run {} did not finish with a verified payload",
+                n + 1
+            ));
+        }
+    }
+
+    println!("\n== run 3: posts that must be refused before any connection is made ==");
+    for (what, name) in [
+        ("signed by a key that is not trusted", "forged"),
+        ("content changed after it was signed", "tampered"),
+        (
+            "the first post again (replay, sequence 2 already accepted)",
+            "post1",
+        ),
+    ] {
+        let (code, text) = leech_post(name, "out3")?;
+        println!(
+            "  {what}: exit {code}, {}",
+            text.lines().last().unwrap_or("")
+        );
+    }
+
+    println!();
+    for (label, s) in seeds.drain(..) {
+        println!(
+            "{}",
+            finish_seed(s).replace("STATS ", &format!("{label}: "))
+        );
+    }
+    println!(
+        "{}",
+        finish_seed(tracker_proc).replace("STATS ", "tracker: ")
+    );
     Ok(())
 }

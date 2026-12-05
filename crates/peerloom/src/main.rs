@@ -10,11 +10,19 @@ const USAGE: &str = "peerloom: a BitTorrent core over loopback
   peerloom sign         --torrent FILE --key FILE --seq N --out FILE
   peerloom verify-sig   --torrent FILE --sig FILE --trust HEX [--seen-file FILE]
   peerloom verify-piece --torrent FILE --index I --file PIECE
-  peerloom seed         --torrent FILE --root DIR [--port P] [--label L] [--fault none|corrupt:PCT:SEED|drop:N] [--dht-bootstrap ADDR]
-  peerloom leech        (--torrent FILE | --magnet LINK) --out DIR [--peer ADDR]... [--dht-bootstrap ADDR] [--min-peers N]
-                        [--trust HEX --sig FILE [--seen-file FILE]] [--stop-after N] [--json FILE]
+  peerloom seed         --torrent FILE --root DIR [--port P] [--label L] [--fault none|corrupt:PCT:SEED|drop:N]
+                        [--dht-bootstrap ADDR] [--tracker URL]...
+  peerloom leech        (--torrent FILE | --magnet LINK | --post FILE --post-content FILE) --out DIR [--peer ADDR]...
+                        [--dht-bootstrap ADDR] [--tracker URL]... [--min-peers N]
+                        [--trust HEX --sig FILE [--seen-file FILE]] [--trust HEX [--post-seen-file FILE]]
+                        [--stop-after N] [--json FILE]
+  peerloom tracker      [--port P] [--fault none|failure:TEXT|garbage|uneven|http500|oversize|silent|wrong-txid|drop:N]
+  peerloom polycentric-post   --torrent FILE --key FILE --seq N --out-event FILE --out-content FILE
+                              [--identity NAME] [--text TEXT] [--tracker URL]... [--peer ADDR]...
+  peerloom polycentric-verify --post FILE --post-content FILE --trust HEX [--torrent FILE] [--post-seen-file FILE]
   peerloom dht-sim      [--nodes N] [--seed S] [--dead PCT] [--lookups N] [--timeout-ms MS]
   peerloom swarm-demo   [--size-mb M] [--seed S]
+  peerloom tracker-demo [--size-mb M] [--seed S]
 ";
 
 fn main() -> ExitCode {
@@ -40,8 +48,18 @@ fn main() -> ExitCode {
         "verify-piece" => app::verify_piece(&args).map(|_| 0),
         "seed" => app::seed(&args).map(|_| 0),
         "leech" => app::leech(&args),
+        "tracker" => app::tracker_cmd(&args).map(|_| 0),
+        "polycentric-post" => app::polycentric_post(&args).map(|_| 0),
+        "polycentric-verify" => match app::polycentric_verify(&args) {
+            Ok(()) => Ok(0),
+            Err(e) => {
+                println!("post rejected: {e}");
+                Ok(app::EXIT_MANIFEST)
+            }
+        },
         "dht-sim" => app::dht_sim_cmd(&args).map(|_| 0),
         "swarm-demo" => app::swarm_demo(&args).map(|_| 0),
+        "tracker-demo" => app::tracker_demo(&args).map(|_| 0),
         _ => {
             eprint!("{USAGE}");
             return ExitCode::from(EXIT_USAGE as u8);

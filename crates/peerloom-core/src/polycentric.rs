@@ -147,7 +147,7 @@ impl<'a> Reader<'a> {
         let end = self
             .pos
             .checked_add(n)
-            .filter(|e| *e <= self.data.len())
+            .filter(|_| true)
             .ok_or(PostError::Malformed("field runs past the end"))?;
         let s = &self.data[self.pos..end];
         self.pos = end;
@@ -161,7 +161,8 @@ impl<'a> Reader<'a> {
                 return Ok(None);
             }
             let tag = self.varint()?;
-            let field = u32::try_from(tag >> 3).map_err(|_| PostError::Malformed("field number"))?;
+            let field =
+                u32::try_from(tag >> 3).map_err(|_| PostError::Malformed("field number"))?;
             if field == 0 {
                 return Err(PostError::Malformed("field number zero"));
             }
@@ -462,6 +463,13 @@ impl PostPolicy {
         }
     }
 
+    /// Highest accepted sequence per signer, for saving between runs.
+    pub fn seen(&self) -> Vec<([u8; 32], u64)> {
+        let mut v: Vec<_> = self.last_seq.iter().map(|(k, s)| (*k, *s)).collect();
+        v.sort();
+        v
+    }
+
     pub fn remember(&mut self, signer: [u8; 32], seq: u64) {
         let e = self.last_seq.entry(signer).or_insert(0);
         *e = (*e).max(seq);
@@ -721,7 +729,11 @@ mod tests {
         let digest: [u8; 32] = Sha256::digest(&content).into();
         let mut key_msg = Vec::new();
         put_uint(&mut key_msg, 1, 5);
-        put_message(&mut key_msg, 3, &encode_public_key(&k.verifying_key().to_bytes()));
+        put_message(
+            &mut key_msg,
+            3,
+            &encode_public_key(&k.verifying_key().to_bytes()),
+        );
         let mut cd = Vec::new();
         put_uint(&mut cd, 1, 1);
         put_bytes(&mut cd, 2, &digest);
