@@ -1,5 +1,7 @@
 # peerloom
 
+[![CI](https://github.com/Exalt24/peerloom/actions/workflows/ci.yml/badge.svg)](https://github.com/Exalt24/peerloom/actions/workflows/ci.yml)
+
 A BitTorrent core in Rust with a Kademlia DHT and Ed25519 signed manifests, run as real processes on loopback.
 
 ![A terminal replay of the swarm demo: five seeds on 127.0.0.1, one corrupting and one dropping mid piece, then three refused manifests and a stop and resume.](docs/demo.gif)
@@ -10,7 +12,7 @@ In that run a 48 MiB payload (192 pieces) is fetched from five seeds in 0.27 s. 
 
 ## What it is and why it exists
 
-I wanted hands on work with the parts of peer to peer file distribution that go wrong: a peer that lies, a peer that vanishes mid piece, a routing table that must still find things when a quarter of the nodes are gone, and a publisher whose manifest must not be forgeable or replayable. peerloom implements those parts from the protocol text and tests each one against a hostile or broken counterpart, with every counterpart run by this repository on 127.0.0.1.
+I wanted hands on work with the parts of peer to peer file distribution that go wrong. A peer can lie. A peer can vanish mid piece. A routing table has to keep working when a quarter of the nodes are gone. A publisher's manifest must not be forgeable or replayable. peerloom implements those parts from the protocol text and tests each against a hostile or broken counterpart. This repository starts every counterpart itself on 127.0.0.1.
 
 It is a client and a seeder (BEP 3, with BEP 9 and 10 for fetching metadata from a peer), a Kademlia DHT slice (BEP 5), and a signing layer of its own. The protocol text it was written against is saved in [docs/vendor-contract](docs/vendor-contract).
 
