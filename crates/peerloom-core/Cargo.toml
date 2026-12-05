@@ -1,0 +1,18 @@
+[package]
+name = "peerloom-core"
+description = "Bencode, metainfo, magnet links, piece picking and signed manifests for peerloom"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+sha1.workspace = true
+sha2.workspace = true
+ed25519-dalek.workspace = true
+
+[dev-dependencies]
+rand.workspace = true
+rand_chacha.workspace = true

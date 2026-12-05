@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>peerloom: piece check in the browser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 52rem; padding: 0 1rem; color: #1b2733; }
+  h1 { font-size: 1.4rem; margin-bottom: .2rem; }
+  p.sub { margin-top: 0; color: #4a5a6a; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-family: ui-monospace, Consolas, monospace; font-size: .95rem; }
+  table { table-layout: fixed; font-size: .85rem; }
+  th, td { text-align: left; border-bottom: 1px solid #d5dde5; padding: .3rem .5rem; word-break: break-all; }
+  th:nth-child(1), td:nth-child(1) { width: 38%; word-break: normal; }
+  th:nth-child(4), td:nth-child(4) { width: 5.5rem; }
+  .ok { color: #11693a; font-weight: 600; }
+  .no { color: #a1261d; font-weight: 600; }
+  code { background: #eef2f6; padding: 0 .25rem; }
+</style>
+</head>
+<body>
+<h1>peerloom core in WebAssembly</h1>
+<p class="sub">The Rust bencode decoder, info hash and SHA-1 piece check, compiled to wasm32 and run in this page.</p>
+<p>info hash <code id="hash">loading</code></p>
+<table id="rows"><thead><tr><th>check</th><th>expected</th><th>wasm says</th><th></th></tr></thead><tbody></tbody></table>
+<script>
+let wasm;
+const hex = (u8) => [...u8].map((b) => b.toString(16).padStart(2, '0')).join('');
+function put(alloc, bytes) {
+  const ptr = alloc(bytes.length);
+  new Uint8Array(wasm.memory.buffer).set(bytes, ptr);
+}
+function setTorrent(bytes) { put(wasm.torrent_buf, bytes); }
+function setPiece(bytes) { put(wasm.piece_buf, bytes); }
+const rows = [];
+function row(name, expected, got) {
+  const ok = String(expected) === String(got);
+  rows.push({ name, expected, got, ok });
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${name}</td><td>${expected}</td><td>${got}</td><td class="${ok ? 'ok' : 'no'}">${ok ? 'match' : 'DIFFERENT'}</td>`;
+  document.querySelector('#rows tbody').appendChild(tr);
+}
+async function get(url) { return new Uint8Array(await (await fetch(url)).arrayBuffer()); }
+
+async function main() {
+  const bytes = await get('peerloom_wasm.wasm');
+  wasm = (await WebAssembly.instantiate(bytes, {})).instance.exports;
+  const fixture = await (await fetch('fixture/fixture.json')).json();
+  const torrent = await get('fixture/media.torrent');
+
+  setTorrent(torrent);
+  row('torrent is canonical bencode', 1, wasm.check_bencode());
+  const p = wasm.info_hash();
+  const h = hex(new Uint8Array(wasm.memory.buffer, p, 20));
+  document.getElementById('hash').textContent = h;
+  row('info hash', fixture.info_hash, h);
+  row('piece count', fixture.pieces, wasm.piece_count());
+
+  for (const i of fixture.check_pieces) {
+    const piece = await get(`fixture/piece-${i}.bin`);
+    setPiece(piece);
+    row(`piece ${i} (${piece.length} bytes) verifies`, 1, wasm.verify_piece(i));
+  }
+  const first = await get(`fixture/piece-${fixture.check_pieces[0]}.bin`);
+  const tampered = first.slice();
+  tampered[0] ^= 0xff;
+  setPiece(tampered);
+  row('same piece with one byte flipped', 0, wasm.verify_piece(fixture.check_pieces[0]));
+  setPiece(first);
+  row('piece checked against the wrong index', 0, wasm.verify_piece(fixture.check_pieces[1]));
+  row('index past the last piece', -2, wasm.verify_piece(fixture.pieces));
+
+  const enc = new TextEncoder();
+  setTorrent(enc.encode('d3:fooi01ee'));
+  row('bencode with a leading zero is refused', 0, wasm.check_bencode());
+  setTorrent(enc.encode('d3:fooi1eex'));
+  row('bencode with trailing bytes is refused', 0, wasm.check_bencode());
+  setTorrent(enc.encode('d1:b1:x1:a1:ye'));
+  row('bencode with unsorted keys is refused', 0, wasm.check_bencode());
+
+  window.__result = { done: true, allMatch: rows.every((r) => r.ok), rows };
+}
+main().catch((e) => { document.body.append('error: ' + e); window.__result = { done: true, error: String(e) }; });
+</script>
+</body>
+</html>

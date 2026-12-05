@@ -1,0 +1,61 @@
+# peerloom dht-sim runs, seed 7, 127.0.0.1, 150 ms RPC timeout unless noted
+
+## command: peerloom dht-sim --nodes 20 --seed 7
+nodes 20 (seed 7, 0 stopped before the lookups)
+  routing table size  min 13  mean 16.1  max 19
+  find_node           100/100 found the exact node
+  get_peers           40/40 returned the announced peer (fewest accepting nodes on any announce: 8)
+  rounds per lookup   mean 3.00  max 3  (3 rounds: 100)
+  hops to nearest     mean 1.09  max 2
+  queries per lookup  mean 8.0  (timeouts per lookup 0.0)
+  log2(n)             4.32
+
+## command: peerloom dht-sim --nodes 35 --seed 7
+nodes 35 (seed 7, 0 stopped before the lookups)
+  routing table size  min 14  mean 20.7  max 26
+  find_node           100/100 found the exact node
+  get_peers           40/40 returned the announced peer (fewest accepting nodes on any announce: 8)
+  rounds per lookup   mean 3.04  max 4  (3 rounds: 96, 4 rounds: 4)
+  hops to nearest     mean 1.28  max 2
+  queries per lookup  mean 8.1  (timeouts per lookup 0.0)
+  log2(n)             5.13
+
+## command: peerloom dht-sim --nodes 50 --seed 7
+nodes 50 (seed 7, 0 stopped before the lookups)
+  routing table size  min 17  mean 23.3  max 31
+  find_node           100/100 found the exact node
+  get_peers           40/40 returned the announced peer (fewest accepting nodes on any announce: 8)
+  rounds per lookup   mean 3.16  max 4  (3 rounds: 84, 4 rounds: 16)
+  hops to nearest     mean 1.44  max 3
+  queries per lookup  mean 8.5  (timeouts per lookup 0.0)
+  log2(n)             5.64
+
+## command: peerloom dht-sim --nodes 100 --seed 7
+nodes 100 (seed 7, 0 stopped before the lookups)
+  routing table size  min 18  mean 27.8  max 40
+  find_node           100/100 found the exact node
+  get_peers           40/40 returned the announced peer (fewest accepting nodes on any announce: 8)
+  rounds per lookup   mean 3.49  max 5  (3 rounds: 53, 4 rounds: 45, 5 rounds: 2)
+  hops to nearest     mean 1.76  max 3
+  queries per lookup  mean 9.4  (timeouts per lookup 0.0)
+  log2(n)             6.64
+
+## command: peerloom dht-sim --nodes 200 --seed 7
+nodes 200 (seed 7, 0 stopped before the lookups)
+  routing table size  min 19  mean 31.0  max 46
+  find_node           100/100 found the exact node
+  get_peers           40/40 returned the announced peer (fewest accepting nodes on any announce: 8)
+  rounds per lookup   mean 3.74  max 5  (3 rounds: 29, 4 rounds: 68, 5 rounds: 3)
+  hops to nearest     mean 1.98  max 3
+  queries per lookup  mean 10.1  (timeouts per lookup 0.0)
+  log2(n)             7.64
+
+## command: peerloom dht-sim --nodes 50 --seed 7 --dead 25 --timeout-ms 150
+nodes 50 (seed 7, 12 stopped before the lookups)
+  routing table size  min 17  mean 23.3  max 31
+  find_node           100/100 found the exact node
+  get_peers           40/40 returned the announced peer (fewest accepting nodes on any announce: 8)
+  rounds per lookup   mean 4.19  max 7  (3 rounds: 16, 4 rounds: 57, 5 rounds: 20, 6 rounds: 6, 7 rounds: 1)
+  hops to nearest     mean 1.39  max 3
+  queries per lookup  mean 10.5  (timeouts per lookup 2.5)
+  log2(n)             5.64

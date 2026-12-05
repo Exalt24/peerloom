@@ -1,0 +1,18 @@
+[package]
+name = "peerloom"
+description = "Peer wire, piece manager, swarm client, seeder and Kademlia DHT slice over loopback"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+peerloom-core = { path = "../peerloom-core" }
+sha1.workspace = true
+sha2.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+
+[dev-dependencies]

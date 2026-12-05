@@ -1,0 +1,56 @@
+[01] CAUGHT     0.9s  bencode accepts a leading zero in an integer  <- bencode::tests::rejects_non_canonical_integers
+[02] CAUGHT     1.1s  bencode accepts -0  <- bencode::tests::rejects_non_canonical_integers
+[03] CAUGHT     1.0s  bencode accepts a leading zero in a string length  <- bencode::tests::rejects_bad_string_lengths
+[04] CAUGHT     1.2s  bencode accepts unsorted or duplicate dictionary keys  <- bencode::tests::rejects_unsorted_and_duplicate_keys
+[05] CAUGHT     0.9s  bencode has no depth limit  <- bencode::tests::depth_limit_stops_a_stack_bomb
+[06] CAUGHT     1.1s  bencode accepts trailing bytes  <- bencode::tests::seeded_mutation_property_accepted_input_is_canonical
+[07] CAUGHT     1.0s  metainfo accepts .. in a path  <- metainfo::tests::rejects_path_traversal_and_bad_names
+[08] CAUGHT     1.2s  metainfo accepts separators in a path component  <- metainfo::tests::rejects_path_traversal_and_bad_names
+[09] CAUGHT     1.0s  metainfo ignores a piece count mismatch  <- metainfo::tests::rejects_inconsistent_geometry
+[10] CAUGHT     1.1s  metainfo hashes the wrong span for the info hash  <- metainfo::tests::multi_file_roundtrip_keeps_the_info_hash
+[11] CAUGHT     1.0s  metainfo lets file sizes overflow  <- metainfo::tests::rejects_sizes_that_overflow
+[12] CAUGHT     1.0s  metainfo skips the digest comparison for a piece  <- metainfo::tests::verify_piece_checks_length_and_digest
+[13] CAUGHT     0.9s  metadata is accepted without checking the info hash  <- metainfo::tests::metadata_must_match_the_info_hash
+[14] CAUGHT     1.0s  magnet takes the last btih instead of the first  <- magnet::tests::first_btih_wins_and_other_urns_are_skipped
+mutants run 14: caught 14, survived 0, invalid or timed out 0 (14 s)
+[15] CAUGHT     1.0s  bitfield accepts spare bits set  <- bitfield::tests::from_wire_refuses_spare_bits_and_wrong_length
+[16] CAUGHT     0.9s  picker chooses the most common piece  <- picker::tests::picks_the_rarest_piece_the_peer_has
+[17] CAUGHT     0.9s  signature check is skipped  <- sign::tests::a_failed_attempt_does_not_advance_the_sequence
+[18] CAUGHT     0.9s  untrusted publishers are accepted  <- sign::tests::a_valid_signature_from_an_untrusted_key_is_refused
+[19] CAUGHT     0.9s  a manifest for another info hash is accepted  <- sign::tests::a_signature_for_another_info_hash_is_wrong_content
+[20] CAUGHT     0.8s  a replayed sequence number is accepted  <- sign::tests::a_saved_sequence_blocks_a_replay_in_a_later_run
+[21] CAUGHT     0.8s  the signed message has no domain prefix  <- sign::tests::a_signature_made_without_the_domain_prefix_does_not_verify
+[22] CAUGHT     1.6s  wire accepts an oversize frame  <- wire::tests::an_oversize_frame_is_refused_from_the_prefix_alone
+[23] CAUGHT     1.3s  handshake accepts any protocol string  <- wire::tests::handshake_refuses_wrong_protocol_string
+[24] CAUGHT    11.3s  seeder serves oversize block requests  <- the_seeder_closes_on_an_oversize_block_request
+[25] CAUGHT    11.2s  seeder serves zero length requests  <- the_seeder_closes_on_out_of_range_requests
+[26] CAUGHT    10.0s  seeder serves a choked peer  <- the_seeder_ignores_requests_until_unchoked_and_then_serves_a_valid_one
+[27] CAUGHT     8.8s  seeder starts on a payload with bad pieces  <- a_seeder_will_not_start_on_a_payload_with_a_bad_piece
+[28] CAUGHT    11.8s  seeder accepts a handshake for another info hash  <- a_handshake_for_another_info_hash_is_dropped
+[29] CAUGHT     1.6s  manager stores blocks nobody asked for  <- manager::tests::a_block_nobody_asked_for_is_refused_and_not_stored
+[30] CAUGHT     2.1s  manager skips the piece hash check  <- manager::tests::a_corrupt_piece_is_rejected_and_refetched_from_another_peer
+mutants run 16: caught 16, survived 0, invalid or timed out 0 (66 s)
+[31] CAUGHT     2.0s  manager never bans a peer  <- manager::tests::two_strikes_ban_the_peer_and_a_banned_peer_cannot_rejoin
+[32] CAUGHT     1.6s  manager does not exclude a corrupt peer from the piece  <- manager::tests::a_corrupt_piece_is_rejected_and_refetched_from_another_peer
+[33] CAUGHT     1.4s  manager has no endgame  <- manager::tests::endgame_duplicates_remaining_blocks_and_cancels_the_loser
+[34] CAUGHT     1.4s  manager accepts a block of the wrong length  <- manager::tests::a_block_nobody_asked_for_is_refused_and_not_stored
+[35] CAUGHT     1.5s  manager accepts a misaligned block  <- manager::tests::a_block_nobody_asked_for_is_refused_and_not_stored
+[36] CAUGHT     2.0s  manager keeps a lost peer's open requests  <- seeded_worlds_never_accept_bad_data_and_finish_when_an_honest_source_exists
+[37] CAUGHT     1.4s  manager lets a banned peer rejoin  <- manager::tests::two_strikes_ban_the_peer_and_a_banned_peer_cannot_rejoin
+[38] CAUGHT     1.5s  manager duplicates requests for a piece that failed mixed  <- manager::tests::a_failure_mixed_from_two_peers_blames_nobody_and_the_retry_is_single_source
+[39] CAUGHT     1.8s  resume trusts the state file without re-hashing  <- storage::tests::recover_drops_a_claimed_piece_whose_bytes_changed
+[40] CAUGHT     2.0s  resume trusts a state file from another torrent  <- storage::tests::recover_ignores_a_state_file_written_for_another_torrent
+[41] CAUGHT     1.7s  a seeder may resize files on open  <- storage::tests::a_seeder_style_open_refuses_a_file_of_the_wrong_size
+[42] CAUGHT    12.4s  DHT accepts an announce with any token  <- announce_with_a_wrong_or_expired_token_is_refused
+[43] CAUGHT    12.1s  DHT accepts announce port zero  <- implied_port_stores_the_source_port_and_port_zero_is_refused
+[44] CAUGHT    12.9s  DHT peer store has no cap  <- the_peer_store_is_capped_per_info_hash
+[45] CAUGHT    12.0s  DHT ignores implied_port  <- implied_port_stores_the_source_port_and_port_zero_is_refused
+[46] CAUGHT     1.8s  routing bucket grows past K  <- routing::tests::a_bucket_holds_at_most_k_and_discards_newcomers_when_all_are_good
+[47] CAUGHT     1.6s  routing never replaces a node that stopped answering  <- routing::tests::a_node_that_failed_twice_is_replaced
+[48] CAUGHT    12.3s  routing sorts by id instead of distance  <- a_lookup_across_a_small_network_finds_every_node_and_an_announced_peer
+[49] CAUGHT     1.5s  routing counts the wrong end of the shared prefix  <- routing::tests::a_bucket_holds_at_most_k_and_discards_newcomers_when_all_are_good
+[50] CAUGHT     1.3s  KRPC accepts a node list that is not a multiple of 26  <- krpc::tests::malformed_packets_are_refused
+[51] CAUGHT    12.0s  KRPC accepts an oversize packet  <- malformed_and_unknown_queries_get_errors_and_garbage_gets_nothing
+[52] CAUGHT     4.0s  DHT lookup stops after the single nearest node  <- a_lookup_across_a_small_network_finds_every_node_and_an_announced_peer
+[53] CAUGHT    12.1s  DHT answers a bad query with no error  <- malformed_and_unknown_queries_get_errors_and_garbage_gets_nothing
+mutants run 23: caught 23, survived 0, invalid or timed out 0 (115 s)

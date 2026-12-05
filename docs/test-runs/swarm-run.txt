@@ -1,0 +1,55 @@
+== peerloom swarm demo: 48 MiB generated with seed 42, all on 127.0.0.1 ==
+name         media
+info hash    94ef41f4594e67a79a965aa82a6c1e63df83db39
+size         50331648 bytes in 8 files
+pieces       192 of 262144 bytes (Sha1 digests)
+magnet       magnet:?xt=urn:btih:94ef41f4594e67a79a965aa82a6c1e63df83db39&dn=media
+publisher    8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
+dht          bootstrap 127.0.0.1:56903 with 20 background nodes
+seed         seedA     127.0.0.1:61752  fault none
+seed         seedB     127.0.0.1:61753  fault none
+seed         seedC     127.0.0.1:61754  fault none
+seed         seedBad   127.0.0.1:61755  fault corrupt:30:5
+seed         seedDrop  127.0.0.1:61756  fault drop:40
+
+== run 1: leecher finds the five seeds through the DHT, signed manifest required ==
+  manifest accepted: publisher 8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c seq 1
+  dht          found 5 peers for 94ef41f4594e67a79a965aa82a6c1e63df83db39 (4 rounds, 10 queries, nearest node 2 hops away)
+  leech        media (50331648 bytes, 192 pieces) from 5 peer addresses
+  result       complete in 0.27 s, 192 of 192 pieces fetched this run (177.6 MiB/s), 0 resumed from disk, 0 dropped at resume
+  rejected     2 pieces failed their hash, 0 unrequested blocks, 0 duplicate blocks
+  peer           verified   share      wasted strikes banned  conns   lost
+  seedA          19.42 MiB   40.5%     0.00 MiB       0     no      1      1
+  seedB          13.45 MiB   28.0%     0.00 MiB       0     no      3      2
+  seedC          11.73 MiB   24.4%     0.00 MiB       0     no      2      2
+  seedBad         1.00 MiB    2.1%     0.50 MiB       2    yes      1      0
+  seedDrop        2.39 MiB    5.0%     0.00 MiB       0     no      4      4
+  exit code 0
+  independent check of the downloaded files against the torrent: 192 of 192 pieces verify
+  seedA: label=seedA connections=1 blocks_served=1247 bytes_served=20430848 corrupt_blocks_sent=0 drops_injected=0 violations=0
+  seedB: label=seedB connections=3 blocks_served=868 bytes_served=14221312 corrupt_blocks_sent=0 drops_injected=0 violations=0
+  seedC: label=seedC connections=2 blocks_served=758 bytes_served=12419072 corrupt_blocks_sent=0 drops_injected=0 violations=0
+  seedBad: label=seedBad connections=1 blocks_served=98 bytes_served=1605632 corrupt_blocks_sent=32 drops_injected=0 violations=0
+  seedDrop: label=seedDrop connections=4 blocks_served=160 bytes_served=2621440 corrupt_blocks_sent=0 drops_injected=4 violations=0
+
+== run 2: manifests that must be refused before any connection is made ==
+  signed by a key that is not trusted: exit 3, manifest rejected: publisher key is not trusted
+  signature names a different info hash: exit 3, manifest rejected: manifest names a different info hash
+  the good manifest again (replay, seq 1 already accepted): exit 3, manifest rejected: sequence not above last accepted 1
+
+== run 3: stop after 40 pieces, then resume from the files and state on disk ==
+  first run, stopped early: exit 0
+    leech        media (50331648 bytes, 192 pieces) from 2 peer addresses
+    result       INCOMPLETE in 0.11 s, 41 of 192 pieces fetched this run (96.1 MiB/s), 0 resumed from disk, 0 dropped at resume
+    rejected     0 pieces failed their hash, 0 unrequested blocks, 0 duplicate blocks
+    peer           verified   share      wasted strikes banned  conns   lost
+    seedA           5.00 MiB   48.8%     0.00 MiB       0     no      1      0
+    seedB           5.25 MiB   51.2%     0.00 MiB       0     no      1      0
+  second run, resumed: exit 0
+    leech        media (50331648 bytes, 192 pieces) from 2 peer addresses
+    result       complete in 0.33 s, 151 of 192 pieces fetched this run (112.9 MiB/s), 41 resumed from disk, 0 dropped at resume
+    rejected     0 pieces failed their hash, 0 unrequested blocks, 0 duplicate blocks
+    peer           verified   share      wasted strikes banned  conns   lost
+    seedA          17.25 MiB   45.7%     0.00 MiB       0     no      4      3
+    seedB          20.50 MiB   54.3%     0.00 MiB       0     no      3      3
+  independent check after the resumed run: 192 of 192 pieces verify

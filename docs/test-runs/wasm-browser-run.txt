@@ -1,0 +1,15 @@
+browser: 149.0.7827.55 (headless Chromium via Playwright), page http://127.0.0.1:53846/
+native info hash 2beb446b4e0bfb59a18d84334db11ab260f12f94, 16 pieces of 65536 bytes
+ok   torrent is canonical bencode: expected 1, wasm returned 1
+ok   info hash: expected 2beb446b4e0bfb59a18d84334db11ab260f12f94, wasm returned 2beb446b4e0bfb59a18d84334db11ab260f12f94
+ok   piece count: expected 16, wasm returned 16
+ok   piece 0 (65536 bytes) verifies: expected 1, wasm returned 1
+ok   piece 8 (65536 bytes) verifies: expected 1, wasm returned 1
+ok   piece 15 (65536 bytes) verifies: expected 1, wasm returned 1
+ok   same piece with one byte flipped: expected 0, wasm returned 0
+ok   piece checked against the wrong index: expected 0, wasm returned 0
+ok   index past the last piece: expected -2, wasm returned -2
+ok   bencode with a leading zero is refused: expected 0, wasm returned 0
+ok   bencode with trailing bytes is refused: expected 0, wasm returned 0
+ok   bencode with unsorted keys is refused: expected 0, wasm returned 0
+all 12 checks match

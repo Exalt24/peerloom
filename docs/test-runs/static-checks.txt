@@ -1,0 +1,9 @@
+# static checks and test totals, 2026-12-06
+
+## cargo fmt --all --check
+clean
+
+## cargo clippy --workspace --all-targets -- -D warnings
+    Checking peerloom v0.1.0 (C:\Projects\Professional\Projects\Apps\peerloom\crates\peerloom)
+    Checking peerloom-wasm v0.1.0 (C:\Projects\Professional\Projects\Apps\peerloom\crates\peerloom-wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.60s
