@@ -147,7 +147,7 @@ impl<'a> Reader<'a> {
         let end = self
             .pos
             .checked_add(n)
-            .filter(|_| true)
+            .filter(|e| *e <= self.data.len())
             .ok_or(PostError::Malformed("field runs past the end"))?;
         let s = &self.data[self.pos..end];
         self.pos = end;

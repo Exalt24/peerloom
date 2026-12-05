@@ -180,7 +180,7 @@ MUTANTS = [
     ("stand-in UDP tracker answers a connect with the wrong protocol id", APP + "tracker.rs", SCOPE_TRACKER,
      "ACTION_CONNECT if be64(&pkt[0..8]) == UDP_PROTOCOL_ID => {", "ACTION_CONNECT => {"),
     ("discover returns the same peer from two trackers twice", APP + "tracker.rs", SCOPE_TRACKER,
-     "if Some(p) != own && seen.insert(p) {", "if Some(p) != own {"),
+     "if Some(p) != own && seen.insert(p) {", "if Some(p) != own && { seen.insert(p); true } {"),
     ("discover hands back our own address", APP + "tracker.rs", SCOPE_TRACKER,
      "if Some(p) != own && seen.insert(p) {", "if seen.insert(p) {"),
     ("Polycentric post accepted without checking the signature", CORE + "polycentric.rs", SCOPE_POLY,

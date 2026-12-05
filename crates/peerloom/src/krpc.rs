@@ -440,6 +440,24 @@ mod tests {
     #[test]
     fn oversize_packets_and_long_tokens_are_refused() {
         assert!(Message::decode(&vec![b'd'; MAX_PACKET + 1]).is_err());
+        // A valid ping padded by one extra key: accepted at exactly the limit, refused one byte over.
+        let padded = |pad: usize| {
+            bencode::encode(&Value::dict(vec![
+                ("a", Value::dict(vec![("id", Value::bytes(vec![7u8; 20]))])),
+                ("q", Value::bytes(b"ping".to_vec())),
+                ("t", Value::bytes(b"aa".to_vec())),
+                ("y", Value::bytes(b"q".to_vec())),
+                ("z", Value::bytes(vec![0u8; pad])),
+            ]))
+        };
+        let pad = (0..MAX_PACKET)
+            .find(|p| padded(*p).len() == MAX_PACKET)
+            .unwrap();
+        assert!(Message::decode(&padded(pad)).is_ok());
+        assert!(matches!(
+            Message::decode(&padded(pad + 1)),
+            Err(KrpcError::Malformed("packet too large"))
+        ));
         let long = Message {
             tid: b"aa".to_vec(),
             body: Body::Query {

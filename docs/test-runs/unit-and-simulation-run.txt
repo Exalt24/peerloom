@@ -1,28 +1,43 @@
-   Compiling peerloom-wasm v0.1.0 (C:\Projects\Professional\Projects\Apps\peerloom\crates\peerloom-wasm)
-   Compiling peerloom v0.1.0 (C:\Projects\Professional\Projects\Apps\peerloom\crates\peerloom)
    Compiling peerloom-core v0.1.0 (C:\Projects\Professional\Projects\Apps\peerloom\crates\peerloom-core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.61s
+   Compiling peerloom v0.1.0 (C:\Projects\Professional\Projects\Apps\peerloom\crates\peerloom)
+   Compiling peerloom-wasm v0.1.0 (C:\Projects\Professional\Projects\Apps\peerloom\crates\peerloom-wasm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.69s
      Running unittests src\lib.rs (target\debug\build\peerloom/e2eac134d6bfc287\out\peerloom-e2eac134d6bfc287.exe)
 
-running 41 tests
+running 55 tests
 test krpc::tests::compact_encodings ... ok
 test krpc::tests::matches_the_ping_example_packets_from_bep5 ... ok
 test krpc::tests::malformed_packets_are_refused ... ok
-test krpc::tests::matches_find_node_get_peers_and_announce_examples ... ok
-test krpc::tests::oversize_packets_and_long_tokens_are_refused ... ok
-test krpc::tests::every_shape_roundtrips ... ok
 test krpc::tests::the_bep_example_packets_decode ... ok
+test krpc::tests::every_shape_roundtrips ... ok
+test krpc::tests::matches_find_node_get_peers_and_announce_examples ... ok
+test metadata::tests::answers_cover_data_last_short_block_and_reject ... ok
 test metadata::tests::handshake_payload_roundtrip ... ok
 test routing::tests::a_bucket_holds_at_most_k_and_discards_newcomers_when_all_are_good ... ok
-test metadata::tests::answers_cover_data_last_short_block_and_reject ... ok
 test routing::tests::a_node_that_failed_twice_is_replaced ... ok
 test routing::tests::closest_is_sorted_by_xor_distance_and_skips_dead_nodes ... ok
 test routing::tests::own_id_is_never_stored ... ok
 test routing::tests::prefix_and_distance ... ok
 test routing::tests::seeing_a_node_again_refreshes_it_and_clears_failures ... ok
-test manager::tests::no_duplicates_are_handed_out_while_unstarted_pieces_remain ... ok
+test krpc::tests::oversize_packets_and_long_tokens_are_refused ... ok
 test manager::tests::a_block_nobody_asked_for_is_refused_and_not_stored ... ok
-test manager::tests::choke_releases_requests_so_another_peer_can_take_them ... ok
+test storage::tests::a_seeder_style_open_refuses_a_file_of_the_wrong_size ... ok
+test manager::tests::a_failure_mixed_from_two_peers_blames_nobody_and_the_retry_is_single_source ... ok
+test tracker::tests::a_broken_percent_escape_does_not_decode ... ok
+test manager::tests::a_new_piece_is_the_rarest_one_the_peer_has ... ok
+test tracker::tests::a_compact_list_that_is_not_a_multiple_of_six_is_refused_whole ... ok
+test tracker::tests::a_compact_peer_list_decodes_six_bytes_at_a_time ... ok
+test tracker::tests::a_failure_reason_is_reported_even_next_to_other_keys ... ok
+test tracker::tests::a_peer_on_port_zero_is_dropped_not_dialled ... ok
+test tracker::tests::chunked_bodies_are_reassembled_and_a_partial_one_waits_for_more ... ok
+test tracker::tests::answers_that_are_not_announce_dictionaries_are_refused ... ok
+test tracker::tests::every_byte_value_survives_percent_encoding ... ok
+test tracker::tests::the_announce_target_carries_every_bep3_field ... ok
+test tracker::tests::the_dictionary_peer_form_is_read_and_unusable_entries_skipped ... ok
+test tracker::tests::the_server_side_query_parser_refuses_what_a_bad_client_sends ... ok
+test tracker::tests::the_table_hands_back_others_counts_seeders_and_forgets_on_stopped ... ok
+test tracker::tests::urls_parse_with_default_ports_and_refuse_other_schemes ... ok
+test tracker::tests::numwant_limits_the_list_and_is_capped ... ok
 test wire::tests::an_oversize_frame_is_refused_from_the_prefix_alone ... ok
 test wire::tests::byte_by_byte_delivery_gives_the_same_messages ... ok
 test wire::tests::every_message_roundtrips ... ok
@@ -32,22 +47,21 @@ test wire::tests::malformed_payloads_are_errors ... ok
 test wire::tests::max_frame_len_covers_a_block_and_a_big_bitfield ... ok
 test wire::tests::the_wire_bytes_match_bep3 ... ok
 test manager::tests::peers_with_a_wrong_sized_bitfield_are_refused ... ok
-test storage::tests::a_seeder_style_open_refuses_a_file_of_the_wrong_size ... ok
-test manager::tests::a_new_piece_is_the_rarest_one_the_peer_has ... ok
-test manager::tests::a_corrupt_piece_is_rejected_and_refetched_from_another_peer ... ok
-test manager::tests::a_failure_mixed_from_two_peers_blames_nobody_and_the_retry_is_single_source ... ok
-test storage::tests::read_and_write_refuse_ranges_outside_the_payload ... ok
-test manager::tests::requests_cover_one_piece_before_starting_another ... ok
 test manager::tests::endgame_duplicates_remaining_blocks_and_cancels_the_loser ... ok
+test manager::tests::choke_releases_requests_so_another_peer_can_take_them ... ok
+test manager::tests::requests_cover_one_piece_before_starting_another ... ok
+test manager::tests::no_duplicates_are_handed_out_while_unstarted_pieces_remain ... ok
 test manager::tests::two_peers_never_share_a_piece_before_endgame ... ok
+test manager::tests::a_corrupt_piece_is_rejected_and_refetched_from_another_peer ... ok
 test manager::tests::a_peer_that_drops_mid_piece_leaves_its_blocks_for_another_peer ... ok
 test manager::tests::verified_pieces_are_recorded_for_resume ... ok
 test manager::tests::two_strikes_ban_the_peer_and_a_banned_peer_cannot_rejoin ... ok
+test storage::tests::read_and_write_refuse_ranges_outside_the_payload ... ok
 test manager::tests::a_complete_download_writes_every_piece_to_disk ... ok
 test storage::tests::recover_drops_a_claimed_piece_whose_bytes_changed ... ok
 test storage::tests::recover_ignores_a_state_file_written_for_another_torrent ... ok
 
-test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
      Running unittests src\main.rs (target\debug\build\peerloom/820deb00d72856f8\out\peerloom-820deb00d72856f8.exe)
 
@@ -59,86 +73,94 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 9 tests
 test a_node_with_no_contacts_returns_an_empty_lookup ... ok
-test an_unsolicited_response_does_not_disturb_the_node ... ok
-test announce_with_a_wrong_or_expired_token_is_refused ... ok
 test the_peer_store_is_capped_per_info_hash ... ok
 test ping_find_node_get_peers_and_announce_work_between_two_nodes ... ok
+test an_unsolicited_response_does_not_disturb_the_node ... ok
 test implied_port_stores_the_source_port_and_port_zero_is_refused ... ok
+test announce_with_a_wrong_or_expired_token_is_refused ... ok
 test malformed_and_unknown_queries_get_errors_and_garbage_gets_nothing ... ok
-nodes 24 (seed 7, 0 stopped before the lookups)
-  routing table size  min 13  mean 17.4  max 19
-  find_node           100/100 found the exact node
-  get_peers           40/40 returned the announced peer (fewest accepting nodes on any announce: 8)
-  rounds per lookup   mean 3.01  max 4  (3 rounds: 99, 4 rounds: 1)
-  hops to nearest     mean 1.19  max 2
-  queries per lookup  mean 8.0  (timeouts per lookup 0.0)
-  log2(n)             4.58
 test a_lookup_across_a_small_network_finds_every_node_and_an_announced_peer ... ok
-nodes 40 (seed 11, 10 stopped before the lookups)
-  routing table size  min 18  mean 21.7  max 32
-  find_node           30/30 found the exact node
-  get_peers           12/12 returned the announced peer (fewest accepting nodes on any announce: 8)
-  rounds per lookup   mean 4.23  max 7  (3 rounds: 10, 4 rounds: 10, 5 rounds: 6, 6 rounds: 1, 7 rounds: 3)
-  hops to nearest     mean 1.50  max 3
-  queries per lookup  mean 10.5  (timeouts per lookup 2.8)
-  log2(n)             5.32
 test lookups_still_converge_with_a_quarter_of_the_nodes_stopped ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.48s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.59s
 
      Running tests\simulation.rs (target\debug\build\peerloom/6e14b6b81fbbc1df\out\simulation-6e14b6b81fbbc1df.exe)
 
 running 1 test
-simulation: 200 worlds (seeds 0 to 199), 198 had an honest source and all of those completed, 198 completed in total
-simulation: 390 pieces rejected by hash, 43 corrupt peers banned, 22 unrequested blocks refused, 194 invalid blocks refused, 94 duplicate blocks ignored, 127022 ticks in all
 test seeded_worlds_never_accept_bad_data_and_finish_when_an_honest_source_exists ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.29s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.50s
 
      Running tests\swarm.rs (target\debug\build\peerloom/0a0d65d99da94941\out\swarm-0a0d65d99da94941.exe)
 
 running 11 tests
 test a_seeder_will_not_start_on_a_payload_with_a_bad_piece ... ok
+test the_seeder_closes_on_an_oversize_block_request ... ok
 test a_handshake_for_another_info_hash_is_dropped ... ok
 test the_seeder_closes_on_an_oversize_frame_without_reading_it ... ok
-test the_seeder_closes_on_an_oversize_block_request ... ok
 test the_seeder_ignores_requests_until_unchoked_and_then_serves_a_valid_one ... ok
 test metadata_is_fetched_from_a_peer_and_checked_against_the_info_hash ... ok
-test the_seeder_closes_on_out_of_range_requests ... ok
 test a_seed_that_only_corrupts_gets_banned_and_the_download_fails_cleanly ... ok
+test the_seeder_closes_on_out_of_range_requests ... ok
+test resumes_from_partial_state_and_drops_a_piece_damaged_on_disk ... ok
 test downloads_a_multi_file_payload_from_one_seed ... ok
 test survives_a_corrupt_seed_and_a_seed_that_drops_mid_piece ... ok
-test resumes_from_partial_state_and_drops_a_piece_damaged_on_disk ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests\tracker.rs (target\debug\build\peerloom/3e060082bc7fe514\out\tracker-3e060082bc7fe514.exe)
+
+running 20 tests
+test http_an_https_url_is_refused_up_front ... ok
+test http_a_body_cut_short_or_a_lying_length_is_refused ... ok
+test http_the_client_reads_chunked_eof_terminated_and_content_length_bodies ... ok
+test http_a_body_with_no_length_is_cut_off_at_the_cap ... ok
+test http_swarms_for_different_hashes_do_not_mix ... ok
+test http_two_peers_find_each_other_and_stopped_removes_one ... ok
+test http_a_binary_info_hash_arrives_intact ... ok
+test http_the_server_names_what_was_wrong_with_a_bad_announce ... ok
+test http_a_failure_reason_surfaces_as_a_failure ... ok
+test http_a_tracker_asked_for_the_dictionary_form_answers_with_it ... ok
+test udp_two_peers_find_each_other_and_stopped_removes_one ... ok
+test udp_an_announce_with_a_connection_id_nobody_issued_gets_an_error_packet ... ok
+test udp_a_connect_with_the_wrong_protocol_id_is_not_answered_as_a_connect ... ok
+test the_announcer_registers_on_start_and_leaves_on_stop_and_on_drop ... ok
+test a_leecher_that_knows_only_a_tracker_downloads_from_the_seeds_it_lists_and_bans_the_corrupt_one ... ok
+test udp_a_failure_a_wrong_transaction_id_and_uneven_peers_are_refused ... ok
+test udp_lost_packets_are_retransmitted_up_to_the_try_limit ... ok
+test http_junk_a_500_a_huge_body_and_silence_are_each_refused_in_their_own_way ... ok
+test http_a_404_and_a_dead_port_fail_without_hanging ... ok
+test discover_merges_trackers_skips_our_own_address_and_survives_a_dead_one ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s
 
      Running unittests src\lib.rs (target\debug\build\peerloom-core/22ecf449952024fc\out\peerloom_core-22ecf449952024fc.exe)
 
-running 46 tests
-test bencode::tests::rejects_trailing_bytes_and_truncation ... ok
-test bencode::tests::decode_prefix_reports_consumed_bytes ... ok
-test bencode::tests::depth_limit_stops_a_stack_bomb ... ok
-test bitfield::tests::out_of_range_is_ignored ... ok
-test bencode::tests::rejects_non_canonical_integers ... ok
+running 62 tests
 test bencode::tests::rejects_bad_string_lengths ... ok
-test bencode::tests::rejects_unsorted_and_duplicate_keys ... ok
+test bencode::tests::decode_prefix_reports_consumed_bytes ... ok
+test bencode::tests::rejects_non_canonical_integers ... ok
 test bencode::tests::rejects_integer_dictionary_key ... ok
-test bencode::tests::top_level_span_finds_the_raw_value ... ok
-test bencode::tests::spec_examples_decode_and_reencode ... ok
 test bitfield::tests::from_wire_refuses_spare_bits_and_wrong_length ... ok
-test bencode::tests::rejects_integer_that_does_not_fit ... ok
 test bitfield::tests::wire_order_is_high_bit_first ... ok
+test bencode::tests::rejects_trailing_bytes_and_truncation ... ok
+test bencode::tests::rejects_unsorted_and_duplicate_keys ... ok
+test bencode::tests::spec_examples_decode_and_reencode ... ok
+test bencode::tests::top_level_span_finds_the_raw_value ... ok
+test bencode::tests::rejects_integer_that_does_not_fit ... ok
+test bitfield::tests::out_of_range_is_ignored ... ok
 test hex::tests::roundtrip_and_rejects ... ok
-test magnet::tests::base32_and_hex_name_the_same_hash ... ok
+test bencode::tests::depth_limit_stops_a_stack_bomb ... ok
 test magnet::tests::build_then_parse_is_identity ... ok
+test magnet::tests::base32_and_hex_name_the_same_hash ... ok
 test magnet::tests::first_btih_wins_and_other_urns_are_skipped ... ok
 test magnet::tests::parses_hex_name_trackers_and_peers ... ok
 test magnet::tests::rejects_malformed_links ... ok
 test metainfo::tests::info_hash_is_sha1_of_the_raw_info_bytes ... ok
 test metainfo::tests::metadata_must_match_the_info_hash ... ok
+test metainfo::tests::multi_file_roundtrip_keeps_the_info_hash ... ok
 test metainfo::tests::parse_refuses_non_canonical_files_so_the_hash_cannot_drift ... ok
 test metainfo::tests::piece_hasher_matches_one_shot_hashing ... ok
-test metainfo::tests::multi_file_roundtrip_keeps_the_info_hash ... ok
 test metainfo::tests::rejects_inconsistent_geometry ... ok
 test metainfo::tests::rejects_length_and_files_together_or_neither ... ok
 test metainfo::tests::rejects_path_traversal_and_bad_names ... ok
@@ -150,19 +172,35 @@ test picker::tests::availability_follows_peers_leaving_and_new_pieces ... ok
 test picker::tests::offset_rotates_ties ... ok
 test picker::tests::picks_the_rarest_piece_the_peer_has ... ok
 test picker::tests::skips_pieces_the_peer_lacks_or_the_caller_refuses ... ok
+test polycentric::tests::a_length_that_runs_past_the_end_is_refused ... ok
+test polycentric::tests::a_post_in_another_collection_is_refused ... ok
+test polycentric::tests::a_content_swap_to_another_magnet_is_caught_by_the_digest ... ok
+test polycentric::tests::a_varint_that_overflows_or_never_ends_is_refused ... ok
+test polycentric::tests::a_signature_from_another_key_is_refused ... ok
+test polycentric::tests::a_signed_post_round_trips_with_its_magnet_link ... ok
+test polycentric::tests::an_oversize_message_is_refused_before_parsing ... ok
+test polycentric::tests::an_unknown_key_type_or_digest_type_is_refused_not_guessed ... ok
+test polycentric::tests::groups_and_field_zero_are_refused_and_fixed_width_fields_skipped ... ok
+test polycentric::tests::content_with_no_magnet_or_no_post_is_refused ... ok
+test polycentric::tests::varints_match_the_protobuf_reference_examples ... ok
+test polycentric::tests::the_application_block_is_signed_with_the_event ... ok
 test sign::tests::a_failed_attempt_does_not_advance_the_sequence ... ok
+test polycentric::tests::random_bytes_never_panic_the_parser ... ok
 test sign::tests::a_signature_for_another_info_hash_is_wrong_content ... ok
-test sign::tests::a_signature_made_without_the_domain_prefix_does_not_verify ... ok
 test sign::tests::a_saved_sequence_blocks_a_replay_in_a_later_run ... ok
+test sign::tests::a_signature_made_without_the_domain_prefix_does_not_verify ... ok
 test sign::tests::a_trusted_signature_over_the_right_hash_is_accepted ... ok
+test polycentric::tests::the_policy_wants_a_trusted_signer_the_right_hash_and_a_rising_sequence ... ok
 test sign::tests::a_valid_signature_from_an_untrusted_key_is_refused ... ok
 test sign::tests::encode_decode_roundtrip_and_malformed_input ... ok
 test sign::tests::replay_and_rollback_are_refused_but_newer_is_accepted ... ok
 test sign::tests::tampering_with_any_signed_field_fails ... ok
+test polycentric::tests::flipping_any_byte_of_the_event_breaks_it ... ok
+test polycentric::tests::flipping_any_byte_of_the_content_breaks_the_digest ... ok
 test bencode::tests::seeded_roundtrip_property ... ok
 test bencode::tests::seeded_mutation_property_accepted_input_is_canonical ... ok
 
-test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
      Running unittests src\lib.rs (target\debug\build\peerloom-wasm/e040157d44f93cd3\out\peerloom_wasm-e040157d44f93cd3.exe)
 

@@ -273,6 +273,49 @@ fn http_a_body_cut_short_or_a_lying_length_is_refused() {
     ));
 }
 
+/// A reply with no length: `body_len` filler bytes after the head, then the socket is held open for `hold`.
+fn raw_http_endless(body_len: usize, hold: Duration) -> String {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/announce", l.local_addr().unwrap());
+    thread::spawn(move || {
+        if let Ok((mut c, _)) = l.accept() {
+            let mut buf = [0u8; 2048];
+            let _ = c.read(&mut buf);
+            let _ = c.write_all(b"HTTP/1.0 200 OK\r\n\r\n");
+            let chunk = vec![b'x'; 64 * 1024];
+            let mut sent = 0;
+            while sent < body_len {
+                let n = chunk.len().min(body_len - sent);
+                if c.write_all(&chunk[..n]).is_err() {
+                    return;
+                }
+                sent += n;
+            }
+            thread::sleep(hold);
+        }
+    });
+    url
+}
+
+#[test]
+fn http_a_body_with_no_length_is_cut_off_at_the_cap() {
+    let r = req("a", 7001, 0, Event::Started);
+    // Three MiB and then silence: the client must stop at the cap, not wait for the timeout.
+    let started = std::time::Instant::now();
+    let url = raw_http_endless(3 * 1024 * 1024, Duration::from_secs(5));
+    assert!(matches!(
+        http_announce(&url, &r, WAIT),
+        Err(TrackerError::BodyTooLarge)
+    ));
+    assert!(started.elapsed() < Duration::from_secs(2));
+    // Just over the cap and then a close: refused as too large, not as junk.
+    let url = raw_http_endless(MAX_BODY + 100, Duration::ZERO);
+    assert!(matches!(
+        http_announce(&url, &r, WAIT),
+        Err(TrackerError::BodyTooLarge)
+    ));
+}
+
 #[test]
 fn http_an_https_url_is_refused_up_front() {
     let r = req("a", 7001, 0, Event::Started);

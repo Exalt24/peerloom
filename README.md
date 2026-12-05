@@ -85,7 +85,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 python scripts/mutants.py
 ```
 
-`cargo test` runs 161 tests ([unit-and-simulation-run.txt](docs/test-runs/unit-and-simulation-run.txt)): the codec and parser unit tests, 11 socket tests against seeders that corrupt, drop, send oversize frames or answer for the wrong info hash, 9 DHT tests over real UDP, 19 tracker tests over real TCP and UDP sockets (stand-in trackers that fail, send junk or stay silent, and a download whose peers all came from a tracker), and the seeded simulation. The simulation builds 200 random worlds of honest, partial, corrupting, flaky, silent and spamming peers, replies in random order, and checks after every step that each request is in range and aligned, that every piece marked done is on disk and equals the payload, and that no honest peer is banned. The mutation script removes or weakens one guard at a time and requires a test to fail. `fmt` and `clippy` results are in [static-checks.txt](docs/test-runs/static-checks.txt). CI runs the format check, clippy, the tests and a wasm32 build on Linux.
+`cargo test` runs 162 tests ([unit-and-simulation-run.txt](docs/test-runs/unit-and-simulation-run.txt)): the codec and parser unit tests, 11 socket tests against seeders that corrupt, drop, send oversize frames or answer for the wrong info hash, 9 DHT tests over real UDP, 20 tracker tests over real TCP and UDP sockets (stand-in trackers that fail, send junk or stay silent, and a download whose peers all came from a tracker), and the seeded simulation. The simulation builds 200 random worlds of honest, partial, corrupting, flaky, silent and spamming peers, replies in random order, and checks after every step that each request is in range and aligned, that every piece marked done is on disk and equals the payload, and that no honest peer is banned. The mutation script removes or weakens one guard at a time and requires a test to fail. `fmt` and `clippy` results are in [static-checks.txt](docs/test-runs/static-checks.txt). CI runs the format check, clippy, the tests and a wasm32 build on Linux.
 
 The browser check is run by hand and is not part of CI:
 
@@ -109,7 +109,7 @@ It needs Node with Playwright and a Chromium install. The page it serves from 12
 - No interoperability test against another BitTorrent client has been run.
 - The Polycentric post follows the public v2 protos and the protocol docs and has not been run against a Harbor server. It builds no identity document, Merkle proof or `previous_root`, and the identity string in the event key is supplied, not derived.
 - The WebAssembly module covers bencode, the info hash and piece verification. It does not do networking.
-- The 161 tests and the mutation pass show these guards hold; they are not a proof of the whole protocol.
+- The 162 tests and the mutation pass show these guards hold; they are not a proof of the whole protocol.
 
 ## Stack
 
