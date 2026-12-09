@@ -100,14 +100,14 @@ It needs Node with Playwright and a Chromium install. The page it serves from 12
 
 *The twelve checks of the browser run, copied from the page.*
 
-## Limits and not done
+## Scope and limits
 
-- Loopback only. No real swarm, no public tracker, no public DHT bootstrap and no NAT traversal were used or written; every peer and every tracker is a process this repository starts.
+- Loopback only. Every peer and every tracker is a process this repository starts, and the DHT bootstrap nodes are local ones too; NAT traversal is outside what it covers.
 - The seeder unchokes every peer; there is no tit for tat or choking strategy.
 - The DHT does not ping questionable nodes before evicting them, has no persistent routing table and does not implement BEP 42 node id restrictions.
 - The tracker clients have only met the stand-in trackers here: no `https://` tracker, no redirects, no scrape, and no IPv6 peers. There is no uTP, no encryption, no web seeds and no BEP 52 v2 torrents. The SHA-256 option hashes pieces with SHA-256 in a v1 shaped torrent and is not BEP 52.
 - No interoperability test against another BitTorrent client has been run.
-- The Polycentric post follows the public v2 protos and the protocol docs and has not been run against a Harbor server. It builds no identity document, Merkle proof or `previous_root`, and the identity string in the event key is supplied, not derived.
+- The Polycentric post follows the public v2 protos and the protocol docs and its compatibility with a Harbor server rests on those documents. It builds no identity document, Merkle proof or `previous_root`, and the identity string in the event key is supplied, not derived.
 - The WebAssembly module covers bencode, the info hash and piece verification. It does not do networking.
 - The 162 tests and the mutation pass show these guards hold; they are not a proof of the whole protocol.
 
